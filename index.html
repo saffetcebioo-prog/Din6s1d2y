@@ -1,0 +1,382 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>6. Sınıf Din Kültürü: 100 Soruluk Dev Sınav</title>
+    <style>
+        :root { --primary: #3498db; --success: #2ecc71; --danger: #e74c3c; --warning: #f1c40f; --dark: #2c3e50; --bg: #ecf0f1; }
+        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background-color: var(--bg); display: flex; justify-content: center; padding: 20px; margin: 0; user-select: none; }
+        #app { background: white; width: 100%; max-width: 900px; border-radius: 20px; box-shadow: 0 15px 40px rgba(0,0,0,0.1); padding: 30px; position: relative; overflow: hidden; }
+        
+        /* Header */
+        .header { display: flex; justify-content: space-between; align-items: center; border-bottom: 3px solid #f0f0f0; padding-bottom: 15px; margin-bottom: 25px; }
+        .badge { background: var(--dark); color: white; padding: 8px 16px; border-radius: 30px; font-weight: bold; font-size: 1.1rem; }
+        .score-badge { background: var(--primary); }
+        
+        /* Game Area */
+        .game-area { min-height: 450px; display: flex; flex-direction: column; justify-content: center; }
+        .question-text { font-size: 1.5rem; font-weight: 600; color: #333; margin-bottom: 30px; line-height: 1.4; }
+        
+        /* Multiple Choice */
+        .options-grid { display: grid; gap: 15px; grid-template-columns: 1fr; }
+        .opt-btn { padding: 18px; border: 2px solid #e0e0e0; border-radius: 12px; background: white; text-align: left; font-size: 1.1rem; cursor: pointer; transition: all 0.2s; position: relative; }
+        .opt-btn:hover { border-color: var(--primary); background: #f4faff; transform: translateX(5px); }
+        .opt-btn.correct { background: var(--success) !important; color: white; border-color: var(--success) !important; }
+        .opt-btn.wrong { background: var(--danger) !important; color: white; border-color: var(--danger) !important; }
+
+        /* Fill in Blanks */
+        .word-bank { display: flex; flex-wrap: wrap; gap: 12px; justify-content: center; background: #f8f9fa; padding: 20px; border-radius: 15px; border: 2px dashed #bdc3c7; margin-bottom: 30px; }
+        .word-item { background: var(--primary); color: white; padding: 10px 20px; border-radius: 8px; cursor: grab; font-weight: bold; box-shadow: 0 4px 0 #2980b9; transition: transform 0.1s; }
+        .word-item:active { transform: scale(0.95); cursor: grabbing; }
+        .drop-zone { display: inline-flex; width: 180px; height: 40px; border-bottom: 4px solid var(--dark); margin: 0 5px; align-items: center; justify-content: center; color: var(--primary); font-weight: bold; font-size: 1.2rem; background: #eef2f3; border-radius: 5px 5px 0 0; vertical-align: bottom; }
+        .drop-active { background: #dff9fb; border-color: var(--primary); }
+
+        /* True / False */
+        .tf-container { display: flex; justify-content: center; gap: 40px; margin-top: 20px; }
+        .tf-card { width: 180px; height: 120px; display: flex; align-items: center; justify-content: center; font-size: 2rem; font-weight: bold; border-radius: 20px; cursor: pointer; transition: 0.3s; border: 4px solid #ddd; color: #7f8c8d; }
+        .tf-true { border-color: var(--success); color: var(--success); }
+        .tf-false { border-color: var(--danger); color: var(--danger); }
+        .tf-true:hover { background: var(--success); color: white; }
+        .tf-false:hover { background: var(--danger); color: white; }
+        .tf-card.selected-correct { background: var(--success) !important; color: white !important; }
+        .tf-card.selected-wrong { background: var(--danger) !important; color: white !important; }
+
+        /* Navigation */
+        .nav-controls { display: flex; justify-content: space-between; margin-top: 40px; border-top: 2px solid #eee; padding-top: 20px; }
+        .nav-btn { padding: 12px 30px; border: none; border-radius: 10px; font-weight: bold; font-size: 1rem; cursor: pointer; color: white; background: #95a5a6; transition: 0.2s; }
+        .btn-next { background: var(--dark); }
+        .btn-pass { background: var(--warning); color: #333; }
+        .nav-btn:hover:not(:disabled) { opacity: 0.9; transform: translateY(-2px); }
+        .nav-btn:disabled { opacity: 0.5; cursor: not-allowed; }
+
+        /* Result Screen */
+        .result-modal { display: none; position: absolute; top: 0; left: 0; width: 100%; height: 100%; background: white; z-index: 10; flex-direction: column; align-items: center; justify-content: center; text-align: center; }
+        .final-score-text { font-size: 6rem; font-weight: bold; color: var(--primary); margin: 20px 0; }
+    </style>
+</head>
+<body>
+
+<div id="app">
+    <div class="header">
+        <div class="badge">Soru: <span id="q-current">1</span> / 100</div>
+        <div class="badge score-badge">Puan: <span id="score-val">0</span></div>
+    </div>
+
+    <div id="game-area" class="game-area">
+        </div>
+
+    <div class="nav-controls">
+        <button class="nav-btn" id="btn-prev" onclick="navigate(-1)">Geri</button>
+        <button class="nav-btn btn-pass" onclick="navigate(1)">Pas Geç</button>
+        <button class="nav-btn btn-next" id="btn-next" onclick="navigate(1)">İleri</button>
+    </div>
+
+    <div id="result-screen" class="result-modal">
+        <h1 style="color:var(--dark)">Sınav Tamamlandı!</h1>
+        <p style="font-size: 1.5rem; color:#7f8c8d">Toplam Puanın:</p>
+        <div class="final-score-text" id="final-score">0</div>
+        <button class="nav-btn btn-next" onclick="location.reload()">Tekrar Çöz</button>
+    </div>
+</div>
+
+<audio id="snd-correct" src="https://assets.mixkit.co/active_storage/sfx/2000/2000-preview.mp3"></audio>
+<audio id="snd-wrong" src="https://assets.mixkit.co/active_storage/sfx/2003/2003-preview.mp3"></audio>
+
+<script>
+// --- PDF'DEN ÇIKARILAN 100 SORULUK VERİ HAVUZU ---
+const questions = [
+    // BÖLÜM 1: ÇOKTAN SEÇMELİ (1-50)
+    { t: 'mc', q: '"Bir şeyden uzak durmak, kendini tutmak" anlamına gelen ibadet hangisidir?', o: ['Namaz', 'Oruç', 'Zekat', 'Hac'], a: 1 },
+    { t: 'mc', q: 'Oruç ibadeti ne zaman başlar?', o: ['Güneş doğarken', 'İmsak vaktinde', 'Öğle', 'İftar'], a: 1 },
+    { t: 'mc', q: 'Ramazan ayı ile ilgili hangisi yanlıştır?', o: ['Hicri bir aydır.', 'Kur\'an bu ayda inmiştir.', '10. hicri aydır.', 'Oruç bu ayda tutulur.'], a: 2 },
+    { t: 'mc', q: 'Bin aydan daha hayırlı olan gece hangisidir?', o: ['Mevlid', 'Kadir Gecesi', 'Berat', 'Regaip'], a: 1 },
+    { t: 'mc', q: 'Sahur vakti ne zaman sona erer?', o: ['İftar', 'İmsak', 'Kuşluk', 'Gece yarısı'], a: 1 },
+    { t: 'mc', q: 'Yatsıdan sonra kılınan 20 rekatlık namaz nedir?', o: ['Bayram', 'Teravih', 'Teheccüd', 'Cuma'], a: 1 },
+    { t: 'mc', q: 'Kur\'an\'ın bir kişi okuyup diğerlerinin takip etmesine ne denir?', o: ['Mukabele', 'Hatim', 'Meal', 'Tefsir'], a: 0 },
+    { t: 'mc', q: 'Ramazan\'da verilmesi vacip olan sadaka hangisidir?', o: ['Öşür', 'Fitre', 'Fidye', 'İnfak'], a: 1 },
+    { t: 'mc', q: 'İyileşme ihtimali olmayan hastaların ödediği bedel?', o: ['Fitre', 'Zekat', 'Fidye', 'Sadaka'], a: 2 },
+    { t: 'mc', q: 'Aşağıdakilerden hangisi orucu bozmaz?', o: ['Bilerek yemek', 'Bilerek içmek', 'Unutarak yemek', 'Bilerek kusmak'], a: 2 },
+    { t: 'mc', q: 'Ağzı çalkalamak (yutmadan) orucu nasıl etkiler?', o: ['Bozar', 'Bozmaz', 'Mekruh', 'Kaza gerekir'], a: 1 },
+    { t: 'mc', q: 'Hadis: "Oruçlu ... konuşmasın". Boşluğa ne gelmelidir?', o: ['Uykuda', 'Kötü', 'Sahurda', 'Çalışırken'], a: 1 },
+    { t: 'mc', q: 'Allah\'ın kesin emrettiği (Farz) oruç hangisidir?', o: ['Adak', 'Muharrem', 'Ramazan', 'Şevval'], a: 2 },
+    { t: 'mc', q: 'Bir dileği gerçekleşince tutulan oruç hangisidir?', o: ['Nafile', 'Adak', 'Kaza', 'Sünnet'], a: 1 },
+    { t: 'mc', q: 'Muharrem ayında tutulan orucun hükmü nedir?', o: ['Farz', 'Vacip', 'Sünnet', 'Haram'], a: 2 },
+    { t: 'mc', q: 'Bilerek bozulan oruç için ne tutulur?', o: ['Kaza', 'Kefaret', 'Adak', 'Nafile'], a: 1 },
+    { t: 'mc', q: 'Vakitleri gösteren çizelgeye ne denir?', o: ['Takvim', 'İmsakiye', 'Saat', 'Pusula'], a: 1 },
+    { t: 'mc', q: 'İftar duasında ilk cümle hangisidir?', o: ['Allâhümme leke sumtü', 'Eftartü', 'Âmentü', 'Tevekkeltü'], a: 0 },
+    { t: 'mc', q: 'Tevrat hangi peygambere indirilmiştir?', o: ['Hz. İsa', 'Hz. Muhammed', 'Hz. Musa', 'Hz. Davud'], a: 2 },
+    { t: 'mc', q: 'Zebur hangi peygambere indirilmiştir?', o: ['Hz. İbrahim', 'Hz. Davud', 'Hz. Musa', 'Hz. İsa'], a: 1 },
+    { t: 'mc', q: 'İncil hangi peygambere indirilmiştir?', o: ['Hz. İsa', 'Hz. Musa', 'Hz. Nuh', 'Hz. Adem'], a: 0 },
+    { t: 'mc', q: 'Son ilahi kitap hangisidir?', o: ['İncil', 'Tevrat', 'Kur\'an', 'Zebur'], a: 2 },
+    { t: 'mc', q: 'Allah\'ın mesajlarını peygamberlere iletmesine ne denir?', o: ['Mucize', 'Vahiy', 'Keramet', 'İhlas'], a: 1 },
+    { t: 'mc', q: 'Tutulamayan orucun yerine daha sonra tutulan oruca ne denir?', o: ['Kaza', 'Nafile', 'Şükür', 'Adak'], a: 0 },
+    { t: 'mc', q: 'Oruç biyolojik olarak vücutta ne sağlar?', o: ['Acıkma', 'Hücre yenilenmesi', 'Uyku', 'Susuzluk'], a: 1 },
+    { t: 'mc', q: 'Kadir Gecesi hangi surenin ilk ayetleri indirilmeye başlandı?', o: ['Fatiha', 'İhlas', 'Alak', 'Bakara'], a: 2 },
+    { t: 'mc', q: 'Kur\'an hangi halife döneminde çoğaltılmıştır?', o: ['Hz. Ebubekir', 'Hz. Ömer', 'Hz. Osman', 'Hz. Ali'], a: 2 },
+    { t: 'mc', q: 'Vahiy getiren melek hangisidir?', o: ['Mikail', 'Cebrail', 'İsrafil', 'Azrail'], a: 1 },
+    { t: 'mc', q: 'Hicri takvime göre bir yıl kaç gündür?', o: ['365', '366', '354', '300'], a: 2 },
+    { t: 'mc', q: 'Şevval orucunun hükmü nedir?', o: ['Farz', 'Sünnet', 'Vacip', 'Mekruh'], a: 1 },
+    { t: 'mc', q: 'Unutarak yiyen kişi ne yapmalıdır?', o: ['Bırakmalı', 'Devam etmeli', 'Kaza', 'Kefaret'], a: 1 },
+    { t: 'mc', q: 'Orucun farz kılındığı ayet hangi surededir?', o: ['Bakara', 'Ali İmran', 'Nisa', 'Maide'], a: 0 },
+    { t: 'mc', q: 'Orucu bozan durum hangisidir?', o: ['Abdest', 'Bilerek kusmak', 'Banyo', 'Parfüm'], a: 1 },
+    { t: 'mc', q: 'Fitre miktarı neye göre belirlenir?', o: ['Gelir', 'Günlük yiyecek', 'Altın', 'Çocuk sayısı'], a: 1 },
+    { t: 'mc', q: '"Allâhümme leke sumtü" ifadesinin anlamı nedir?', o: ['Şükür', 'Senin rızan için tuttum', 'Güvendim', 'Açtım'], a: 1 },
+    { t: 'mc', q: 'Orucun öğrettiği temel ahlaki özellik nedir?', o: ['Hız', 'Sabır', 'Zenginlik', 'Güç'], a: 1 },
+    { t: 'mc', q: 'Sayfalar şeklindeki küçük kitapçıklara ne denir?', o: ['Mushaf', 'Cüz', 'Suhuf', 'Risale'], a: 2 },
+    { t: 'mc', q: 'Hz. İbrahim\'e kaç sayfa suhuf verilmiştir?', o: ['10', '30', '50', '100'], a: 0 },
+    { t: 'mc', q: 'Kur\'an\'ın orijinal dili nedir?', o: ['Türkçe', 'İbranice', 'Arapça', 'Farsça'], a: 2 },
+    { t: 'mc', q: 'Ramazan sözcüğünün sözlük anlamlarından biri nedir?', o: ['Kar', 'Yağmur', 'Rüzgar', 'Güneş'], a: 1 },
+    { t: 'mc', q: 'Oruçluyken kendisine kötü söz söylenen kişi ne demelidir?', o: ['Sus', 'Ben oruçluyum', 'Kavga et', 'Küs'], a: 1 },
+    { t: 'mc', q: 'Teravih namazı nerede kılınabilir?', o: ['Sadece cami', 'Sadece ev', 'Cami ve Ev', 'Okul'], a: 2 },
+    { t: 'mc', q: 'Aşağıdakilerden hangisi bir oruç çeşidi değildir?', o: ['Farz', 'Vacip', 'Bayram', 'Sünnet'], a: 2 },
+    { t: 'mc', q: 'Oruç için niyet nasıl olmalıdır?', o: ['Konuşmak', 'Kalpten geçirmek', 'Yazmak', 'Yemek'], a: 1 },
+    { t: 'mc', q: 'İftar duasında kime güvenilir?', o: ['Melek', 'Peygamber', 'Allah', 'İnsan'], a: 2 }, // PDF source implies reliance on Allah
+    { t: 'mc', q: 'Ramazan hicri kaçıncı aydır?', o: ['1.', '9.', '12.', '7.'], a: 1 },
+    { t: 'mc', q: '"Eftartü" kelimesi ne demektir?', o: ['Niyet', 'İnandım', 'Orucumu açtım', 'Güvendim'], a: 2 },
+    { t: 'mc', q: 'Orucun sağladığı empati duygusu neyi artırır?', o: ['Çalışma', 'Yardımlaşma', 'Uyku', 'Tasarruf'], a: 1 },
+    { t: 'mc', q: 'Dilek gerçekleşince tutulan orucun hükmü nedir?', o: ['Sünnet', 'Vacip', 'Farz', 'Mekruh'], a: 1 },
+    { t: 'mc', q: 'Sahura kalkmanın temel önemi nedir?', o: ['Dini tavsiyedir', 'Bozar', 'Namazdır', 'Farzdır'], a: 0 },
+
+    // BÖLÜM 2: BOŞLUK DOLDURMA (51-75)
+    // Bu bölüm için kelime havuzu: İmsak, Sahur, İftar, Teravih, Mukabele, Fitre, Fidye, Ramazan, Kadir Gecesi, Bakara, Alak, Sabır, Kalkan, Kaza, Kefaret, Adak, Suhuf, Cebrail, Mushaf, Hicret, Arapça, Vacip, Farz, Sünnet, Mikail Okumuş
+    { t: 'fill', q: 'Oruç için gece yenilen yemeğe [box] denir.', a: 'Sahur' },
+    { t: 'fill', q: 'Orucun başladığı vakit [box] vaktidir.', a: 'İmsak' },
+    { t: 'fill', q: 'Güneşin batmasıyla oruç açma zamanına [box] denir.', a: 'İftar' },
+    { t: 'fill', q: 'Ramazan\'da yatsıdan sonra kılınan namaz [box]\'tir.', a: 'Teravih' },
+    { t: 'fill', q: 'Kur\'an\'ın karşılıklı okunmasına [box] denir.', a: 'Mukabele' },
+    { t: 'fill', q: 'Ramazan\'da verilmesi vacip olan sadaka [box]\'dir.', a: 'Fitre' },
+    { t: 'fill', q: 'Oruç tutamayan hastaların ödediği bedel [box]\'dir.', a: 'Fidye' },
+    { t: 'fill', q: 'Kur\'an\'ın indirildiği ve oruç tutulan ay [box] ayıdır.', a: 'Ramazan' },
+    { t: 'fill', q: 'Kur\'an-ı Kerim [box] indirilmiştir.', a: 'Kadir Gecesi' },
+    { t: 'fill', q: 'Oruçla ilgili hükümler [box] suresinde geçer.', a: 'Bakara' },
+    { t: 'fill', q: 'İlk vahyedilen ayetler [box] suresindedir.', a: 'Alak' },
+    { t: 'fill', q: 'Oruç ibadeti insana [box] öğretir.', a: 'Sabır' },
+    { t: 'fill', q: 'Hadiste belirtildiği üzere "Oruç bir [box] gibidir."', a: 'Kalkan' },
+    { t: 'fill', q: 'Tutulamayan orucun yerine tutulana [box] denir.', a: 'Kaza' },
+    { t: 'fill', q: 'Bilerek oruç bozmanın cezası [box] orucudur.', a: 'Kefaret' },
+    { t: 'fill', q: 'Allah\'a söz verilerek tutulan oruç [box] orucudur.', a: 'Adak' },
+    { t: 'fill', q: 'Peygamberlere gelen küçük kitapçıklara [box] denir.', a: 'Suhuf' },
+    { t: 'fill', q: 'Vahiy getirmekle görevli melek [box]\'dir.', a: 'Cebrail' },
+    { t: 'fill', q: 'Kitap haline getirilmiş Kur\'an\'a [box] denir.', a: 'Mushaf' },
+    { t: 'fill', q: 'Hicri takvim başlangıcı [box] olayıdır.', a: 'Hicret' },
+    { t: 'fill', q: 'Kur\'an-ı Kerim\'in dili [box]\'dır.', a: 'Arapça' },
+    { t: 'fill', q: 'Adak orucu tutmanın hükmü [box]\'dir.', a: 'Vacip' },
+    { t: 'fill', q: 'Ramazan orucu tutmak Müslümanlara [box]\'dır.', a: 'Farz' },
+    { t: 'fill', q: 'Muharrem ayında tutulan oruç [box] bir ibadettir.', a: 'Sünnet' },
+    { t: 'fill', q: 'Bu notları hazırlayan öğretmenimiz [box]\'tur.', a: 'Mikail Okumuş' },
+
+    // BÖLÜM 3: DOĞRU / YANLIŞ (76-100)
+    { t: 'tf', q: 'Oruç ibadeti sadece aç kalmak demektir.', a: false },
+    { t: 'tf', q: 'Ramazan ayı hicri takvimin dokuzuncu ayıdır.', a: true },
+    { t: 'tf', q: 'Kadir Gecesi bin aydan daha hayırlıdır.', a: true },
+    { t: 'tf', q: 'Sahura kalkmak sünnet olan bir davranıştır.', a: true },
+    { t: 'tf', q: 'İmsakiye sadece sahur vaktini gösteren belgedir.', a: false },
+    { t: 'tf', q: 'Teravih namazı yirmi rekat olarak kılınır.', a: true },
+    { t: 'tf', q: 'Mukabele, Kur\'an\'ı ezbere okumak demektir.', a: false },
+    { t: 'tf', q: 'Fitre sadakası bayram namazından önce verilmelidir.', a: true },
+    { t: 'tf', q: 'Oruçluyken koku (parfüm) sürmek orucu bozar.', a: false },
+    { t: 'tf', q: 'Abdest alırken yanlışlıkla su yutmak orucu bozmaz.', a: true },
+    { t: 'tf', q: 'Unutarak yemek yemek orucu bozmaz.', a: true },
+    { t: 'tf', q: 'Hicri takvim ayın hareketlerini esas alır.', a: true },
+    { t: 'tf', q: 'İlk inen ayetler Alak suresinin ilk beş ayetidir.', a: true },
+    { t: 'tf', q: 'Oruç, insanlar arasındaki empatiyi güçlendirir.', a: true },
+    { t: 'tf', q: 'İftar duasını bize Hz. Muhammed öğretmiştir.', a: true }, // PDF implies this
+    { t: 'tf', q: 'Tevrat, Hz. Davud\'a indirilen ilahi kitaptır.', a: false },
+    { t: 'tf', q: 'Vahiy, Allah\'ın peygamberlere gönderdiği mesajdır.', a: true },
+    { t: 'tf', q: 'Kur\'an-ı Kerim tüm insanlığa gönderilmiştir.', a: true },
+    { t: 'tf', q: 'Oruç tutmak vücudun hastalıklara direncini artırır.', a: true },
+    { t: 'tf', q: 'Kefaret orucu isteğe bağlı sünnet bir oruçtur.', a: false },
+    { t: 'tf', q: 'Adak orucu sadece Ramazan ayında tutulabilir.', a: false },
+    { t: 'tf', q: 'Hz. İbrahim\'e 10 sayfa suhuf verilmiştir.', a: true },
+    { t: 'tf', q: 'İmsak vaktinin girmesiyle oruç yasakları başlar.', a: true },
+    { t: 'tf', q: 'Yalan söylemek ve gıybet orucun sevabını eksiltir.', a: true },
+    { t: 'tf', q: 'İftar duasında Allah\'ın verdiği rızka şükredilir.', a: true }
+];
+
+// --- UYGULAMA MANTIĞI ---
+
+// Boşluk doldurma soruları için kelime havuzunu çıkaralım
+const fillAnswersPool = questions.filter(q => q.t === 'fill').map(q => q.a);
+// Çeldirici oluşturmak için tüm havuzu unique yapalım
+const uniqueFillPool = [...new Set(fillAnswersPool)];
+
+let currentIndex = 0;
+let score = 0;
+let answeredSet = new Set();
+
+function init() {
+    renderQuestion();
+}
+
+function renderQuestion() {
+    const q = questions[currentIndex];
+    const area = document.getElementById('game-area');
+    document.getElementById('q-current').innerText = currentIndex + 1;
+    document.getElementById('btn-prev').disabled = currentIndex === 0;
+    
+    // Temizle
+    area.innerHTML = '';
+    
+    // Soru Metni
+    const qText = document.createElement('div');
+    qText.className = 'question-text';
+    qText.innerHTML = (currentIndex + 1) + '. ' + q.q.replace('[box]', '___________');
+    area.appendChild(qText);
+
+    // Soru Tipine Göre İçerik
+    if (q.t === 'mc') {
+        const grid = document.createElement('div');
+        grid.className = 'options-grid';
+        q.o.forEach((opt, idx) => {
+            const btn = document.createElement('button');
+            btn.className = 'opt-btn';
+            btn.innerHTML = `<b>${String.fromCharCode(65+idx)})</b> ${opt}`;
+            btn.onclick = () => checkMC(idx, btn);
+            grid.appendChild(btn);
+        });
+        area.appendChild(grid);
+    } 
+    else if (q.t === 'fill') {
+        // Çeldiricileri oluştur: Doğru cevap + 4 rastgele yanlış cevap
+        let distractors = uniqueFillPool.filter(w => w !== q.a).sort(() => 0.5 - Math.random()).slice(0, 4);
+        let options = [q.a, ...distractors].sort(() => 0.5 - Math.random());
+        
+        // Kelime Bankası
+        const bank = document.createElement('div');
+        bank.className = 'word-bank';
+        options.forEach((word, i) => {
+            const wDiv = document.createElement('div');
+            wDiv.className = 'word-item';
+            wDiv.draggable = true;
+            wDiv.id = 'word-'+i;
+            wDiv.innerText = word;
+            wDiv.ondragstart = (e) => e.dataTransfer.setData("text", e.target.id);
+            bank.appendChild(wDiv);
+        });
+        
+        // Drop Zone'u soru metnindeki [box] yerine koymak için HTML'i güncelle
+        qText.innerHTML = (currentIndex + 1) + '. ' + q.q.replace('[box]', `<div class="drop-zone" ondragover="event.preventDefault()" ondrop="dropHandler(event)">???</div>`);
+        
+        // Bankayı metnin altına ekle (veya üstüne, tasarım tercihi)
+        area.insertBefore(bank, qText);
+    } 
+    else if (q.t === 'tf') {
+        const container = document.createElement('div');
+        container.className = 'tf-container';
+        
+        const btnD = document.createElement('div');
+        btnD.className = 'tf-card tf-true';
+        btnD.innerText = 'DOĞRU';
+        btnD.onclick = () => checkTF(true, btnD, btnY);
+        
+        const btnY = document.createElement('div');
+        btnY.className = 'tf-card tf-false';
+        btnY.innerText = 'YANLIŞ';
+        btnY.onclick = () => checkTF(false, btnY, btnD);
+        
+        container.appendChild(btnD);
+        container.appendChild(btnY);
+        area.appendChild(container);
+    }
+}
+
+// --- KONTROL FONKSİYONLARI ---
+
+function checkMC(selectedIndex, btnElement) {
+    if(answeredSet.has(currentIndex)) return;
+    const q = questions[currentIndex];
+    
+    // Doğru şıkkı bul ve işaretle
+    const allBtns = document.querySelectorAll('.opt-btn');
+    allBtns[q.a].classList.add('correct');
+    
+    if (selectedIndex === q.a) {
+        handleSuccess();
+    } else {
+        btnElement.classList.add('wrong');
+        handleFail();
+    }
+}
+
+function dropHandler(e) {
+    e.preventDefault();
+    if(answeredSet.has(currentIndex)) return;
+    
+    const id = e.dataTransfer.getData("text");
+    const draggedElement = document.getElementById(id);
+    if(!draggedElement) return;
+    
+    const word = draggedElement.innerText;
+    e.target.innerText = word;
+    e.target.classList.add('drop-active');
+    
+    const q = questions[currentIndex];
+    
+    if (word === q.a) {
+        e.target.style.color = 'var(--success)';
+        e.target.style.borderColor = 'var(--success)';
+        handleSuccess();
+    } else {
+        e.target.style.color = 'var(--danger)';
+        e.target.style.borderColor = 'var(--danger)';
+        // Doğru cevabı göster
+        setTimeout(() => {
+             e.target.innerText = q.a + " (Doğrusu)";
+        }, 1000);
+        handleFail();
+    }
+}
+
+function checkTF(userChoice, selectedBtn, otherBtn) {
+    if(answeredSet.has(currentIndex)) return;
+    const q = questions[currentIndex];
+    
+    if (userChoice === q.a) {
+        selectedBtn.classList.add('selected-correct');
+        handleSuccess();
+    } else {
+        selectedBtn.classList.add('selected-wrong');
+        otherBtn.classList.add('selected-correct'); // Doğruyu göster
+        handleFail();
+    }
+}
+
+function handleSuccess() {
+    answeredSet.add(currentIndex);
+    score++;
+    document.getElementById('score-val').innerText = Math.round((score / 100) * 100); // 100 soru olduğu için direkt puan
+    document.getElementById('snd-correct').play();
+    setTimeout(() => navigate(1), 1500);
+}
+
+function handleFail() {
+    answeredSet.add(currentIndex);
+    document.getElementById('snd-wrong').play();
+    setTimeout(() => navigate(1), 2000); // Yanlışta biraz daha uzun bekle ki doğruyu görsün
+}
+
+function navigate(direction) {
+    const nextIndex = currentIndex + direction;
+    
+    if (nextIndex >= questions.length) {
+        // Oyun Bitti
+        document.getElementById('game-area').style.display = 'none';
+        document.querySelector('.nav-controls').style.display = 'none';
+        document.getElementById('result-screen').style.display = 'flex';
+        document.getElementById('final-score').innerText = score;
+        return;
+    }
+    
+    if (nextIndex < 0) return;
+    
+    currentIndex = nextIndex;
+    renderQuestion();
+}
+
+// Başlat
+init();
+
+</script>
+</body>
+</html>
